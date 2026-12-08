@@ -1,0 +1,13 @@
+#!name=夸克网盘每日签到
+#!desc=抓取夸克网盘 App 的 kps/sign/vcode 凭证存本地, 每天自动签到领空间并通知本次/累计容量。移植自 LDP924/auto-checkin 的 quark_sign.py, 脚本托管在本仓库 (sanqi37777/Surge-Modules), 由 Muse 维护。
+#!author=Muse (移植自 LDP924/auto-checkin)
+#!homepage=https://github.com/sanqi37777/Surge-Modules
+#!category=自动化
+#!version=1.0.0
+
+[Script]
+夸克凭证抓取 = type=http-request, pattern=^https:\/\/drive-m\.quark\.cn\/1\/clouddrive\/.*[?&]kps=, script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/quark_capture.js, timeout=10
+夸克每日签到 = type=cron, cronexp="5 9 * * *", script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/quark_sign.js, timeout=60, wake-system=true
+
+[MITM]
+hostname = %APPEND% drive-m.quark.cn
