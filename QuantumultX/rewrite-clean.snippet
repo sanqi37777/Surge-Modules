@@ -1,5 +1,5 @@
 # 广告拦截合集 — 清洗版 (基于 fmz200/奶思 QuantumultX/rewrite/rewrite.snippet)
-# 清洗说明: 上游引用的网易云音乐净化脚本 wyres.js (Keywos/rule) 已 404 (仓库已删除), 共 7 行引用, QX 报「7 个问题存在于子资源」, 本版已剔除这 7 行; 其余内容与上游保持一致。
+# 清洗说明: 上游引用的网易云音乐净化脚本 wyres.js (Keywos/rule) 已 404 (仓库已删除), 共 7 行引用, QX 报「7 个问题存在于子资源」, 本版已剔除这 7 行; 其余内容与上游保持一致。 另: 彩云天气 echo 引用的 Keywos mocks/caiyun.json 同样 404, 已剔除该行 (2026-12-09)。
 # 上游地址: https://raw.githubusercontent.com/fmz200/wool_scripts/main/QuantumultX/rewrite/rewrite.snippet
 # 清洗日期: 2026-12-09
 
@@ -1142,7 +1142,6 @@ host-suffix, promote.caixin.com, reject
 
 # > 彩云天气
 # hostname = wrapper.cyapi.cn, api.caiyunapp.com, starplucker.cyapi.cn
-^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\? url echo-response application/json echo-response https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json
 ^https?:\/\/api\.caiyunapp\.com\/v1\/activity url reject-dict
 
 # 2026双十一活动弹窗广告
