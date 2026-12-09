@@ -1,0 +1,89 @@
+// AgentRouter 每日签到 (Quantumult X task_local, cron: 5 8 * * *)
+// 移植自 Surge 版 agentrouter_sign.js
+// 机制: 本站没有独立签到接口, 「退出后重新登录」本身就是签到, 登录成功当日发 $25 Credit。
+// 本脚本每天用抓取脚本存下的账密调一次 POST /api/user/login, 读响应 checked_in 与 quota 汇报。
+// 账密由 qx_agentrouter_capture.js 抓包存入 $prefs (key: ar_cred)。额度换算: 500000 quota = $1。
+// 域名回退: 主域名 agentrouter.org 直连曾超时, 备用域名 ps.air-outer.com 同一后端且直连可达,
+// 主域名失败/响应不可解析时自动改用备用域名重试一次。
+// QX 适配: $httpClient.post 回调 -> $task.fetch Promise, $persistentStore -> $prefs, $notification.post -> $notify
+
+var STORE_KEY = "ar_cred";
+var LOGIN_URLS = [
+  "https://agentrouter.org/api/user/login",
+  "https://ps.air-outer.com/api/user/login"
+];
+var QUOTA_PER_DOLLAR = 500000;
+
+function notify(subtitle, body) {
+  $notify("AgentRouter 签到", subtitle, body);
+}
+
+function fail(msg) {
+  notify("签到失败 ❌", msg);
+  $done();
+}
+
+function money(quota) {
+  return "$" + (Number(quota || 0) / QUOTA_PER_DOLLAR).toFixed(2);
+}
+
+function attempt(idx, cred) {
+  var url = LOGIN_URLS[idx];
+  var hasNext = idx + 1 < LOGIN_URLS.length;
+  $task.fetch({
+    url: url,
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1"
+    },
+    body: JSON.stringify({ username: cred.username, password: cred.password })
+  }).then(function (response) {
+    var res = null;
+    try { res = JSON.parse(response.body || ""); } catch (e) {}
+    if (!res) {
+      if (hasNext) {
+        console.log("[ar-sign-qx] " + url + " 响应不可解析, 回退备用域名");
+        attempt(idx + 1, cred);
+        return;
+      }
+      fail("登录响应无法解析 (HTTP " + response.statusCode + "), 可能被站点拦截, 稍后再试。");
+      return;
+    }
+    if (!res.success) {
+      fail("登录被拒绝: " + (res.message || "未知错误") + "。若已改密码, 请手动重新登录一次刷新账密。");
+      return;
+    }
+    var u = res.data || {};
+    var bal = money(u.quota);
+    var via = idx > 0 ? " (经备用域名)" : "";
+    if (u.checked_in) {
+      notify("签到成功 ✅ +$25", "今日登录签到完成, 当前余额 " + bal + "。" + via);
+    } else {
+      notify("今日已签到", "本次登录未重复发奖 (同一天只算一次), 当前余额 " + bal + "。" + via);
+    }
+    $done();
+  }, function (reason) {
+    var err = (reason && reason.error) || String(reason || "网络错误");
+    if (hasNext) {
+      console.log("[ar-sign-qx] " + url + " 请求失败 (" + err + "), 回退备用域名");
+      attempt(idx + 1, cred);
+    } else {
+      fail("登录请求失败: " + err + "。请检查网络/Quantumult X 状态后重试。");
+    }
+  });
+}
+
+var raw = $prefs.valueForKey(STORE_KEY);
+if (!raw) {
+  fail("还没抓到账密。请在 Safari 打开 agentrouter.org, 退出后用邮箱 + 密码手动登录一次, 抓到账密后即可自动签到。");
+} else {
+  var cred = null;
+  try { cred = JSON.parse(raw); } catch (e) {}
+  if (!cred || !cred.username || !cred.password) {
+    fail("本地账密数据损坏。请重新用邮箱 + 密码手动登录一次刷新。");
+  } else {
+    attempt(0, cred);
+  }
+}
