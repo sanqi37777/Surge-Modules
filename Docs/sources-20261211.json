@@ -1,0 +1,48 @@
+[
+  {
+    "file": "Scripts/paperclip/mishop/mishop.cookie.js",
+    "upstream": "https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/mishop/mishop.cookie.js",
+    "sha256": "f58fbdbac4afba87e8ae443bf60403be1216455a29742680721b4c22319ac1fa",
+    "modified": false,
+    "published_sha256": "f58fbdbac4afba87e8ae443bf60403be1216455a29742680721b4c22319ac1fa",
+    "author": "MaYIHEI"
+  },
+  {
+    "file": "Scripts/paperclip/mishop/mishop.js",
+    "upstream": "https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/mishop/mishop.js",
+    "sha256": "96192d4aace501684e31d7dab2ba6b1c3a3158b38b6448b5db6d05932a99a59d",
+    "modified": false,
+    "published_sha256": "96192d4aace501684e31d7dab2ba6b1c3a3158b38b6448b5db6d05932a99a59d",
+    "author": "MaYIHEI"
+  },
+  {
+    "file": "Scripts/paperclip/lhtj/lhtj.js",
+    "upstream": "https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/miniprogram/lhtj/lhtj.js",
+    "sha256": "1c218e9afadd3d0c8257b23fdb3771bdaa5861012da41fe2b1d2320d12f1f635",
+    "modified": false,
+    "published_sha256": "1c218e9afadd3d0c8257b23fdb3771bdaa5861012da41fe2b1d2320d12f1f635",
+    "author": "MaYIHEI"
+  },
+  {
+    "file": "Scripts/paperclip/unicom/unicom.js",
+    "upstream": "https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/unicom/unicom.js",
+    "sha256": "d9805cb88362dfe78ae492b626c91bfdc228e3f22c80be91dbe27144a40602d9",
+    "modified": false,
+    "published_sha256": "d9805cb88362dfe78ae492b626c91bfdc228e3f22c80be91dbe27144a40602d9",
+    "author": "MaYIHEI"
+  },
+  {
+    "file": "Scripts/cfmoto-surge.js",
+    "author": "Leiyiyan",
+    "upstream": "https://raw.githubusercontent.com/leiyiyan/resource/main/script/cfmoto/cfmoto.js",
+    "modified": true,
+    "changes": "Capture argument guard only; preserve original tasks and persistent keys"
+  },
+  {
+    "file": "Surge/Sub-Store.sgmodule",
+    "author": "sub-store-org contributors",
+    "upstream": "https://github.com/sub-store-org/Sub-Store",
+    "modified": true,
+    "changes": "Default cron and local module update URL; JS stays with upstream releases"
+  }
+]

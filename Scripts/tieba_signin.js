@@ -51,7 +51,12 @@ body: ""
 };
 
 if ($tieba.isRequest) {
+var captureArgument = typeof $argument === "string" ? $argument.trim() : "";
+if (/^(?:#|false|off|0)(?:$|\s)/i.test(captureArgument)) {
+$tieba.done();
+} else {
 GetCookie();
+}
 } else {
 // 兜底看门狗: 90 秒后强制汇总通知, 防止并行/串行卡死导致"没跑"
 setTimeout(function() {

@@ -2,6 +2,25 @@
 
 个人模块与自动化脚本（Surge / Loon 两套并存）。
 
+## 2026-12-11 更新：可编辑五分钟错峰
+
+现用非移动签到从 **04:00 起每5分钟一项**，中国移动整套保持原样。模块参数继续可编辑，并修复已确认的无效开关、超时单位和配置语法问题。
+
+- [完整默认排程和安装说明](Docs/schedule-20261211.md)
+- [春风 / IQOO 参数与兼容说明](Docs/module-parameters.md)
+- [广告合集修复及待实测项](Docs/adblock-fixes-20261211.md)
+- [第三方来源清单](Docs/sources-20261211.json)
+
+新增模块：
+
+| 项目 | 签到模块 | 抓取模块 |
+|---|---|---|
+| 小米商城 | [签到](https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/mishop.sgmodule) | [抓取](https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/mishop-cookie.sgmodule) |
+| 龙湖天街（小程序） | [签到](https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/lhtj.sgmodule) | [抓取](https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/lhtj-cookie.sgmodule) |
+| 中国联通 | [签到](https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/unicom.sgmodule) | [抓取](https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/unicom-cookie.sgmodule) |
+
+**仓库默认值更新不等于手机保存值已修改。**导入/更新后核对参数，并确保原版和新版只启用一份。抓取成功后关闭抓取模块；本次没有重新执行签到。
+
 ## 目录结构
 
 | 目录 | 内容 |

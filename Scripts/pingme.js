@@ -351,11 +351,14 @@ function removeAccounts(store, ids) {
 async function Request(o) {
   if (typeof o === 'string') o = { url: o };
   if (!o || !o.url) throw new Error('[发送请求] 缺少 url 参数');
-  const timeout = o.timeout ? ($.isSurge() || $.isLoon() ? o.timeout / 1e3 : o.timeout) : 1.5e4;
+  // 输入和 JS 定时器用毫秒；Surge/Loon HTTP 选项单独换算成秒。
+  const configuredMs = Number(o.timeout);
+  const timeoutMs = Number.isFinite(configuredMs) && configuredMs > 0 ? configuredMs : 15000;
+  const timeout = $.isSurge() || $.isLoon() ? timeoutMs / 1000 : timeoutMs;
   const opts = { url: o.url, headers: o.headers || {}, timeout };
   return new Promise((resolve, reject) => {
     let settled = false;
-    const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('当前请求已超时')); } }, timeout + 500);
+    const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('当前请求已超时')); } }, timeoutMs + 500);
     $.http.get(opts)
       .then(resp => {
         if (settled) return;
