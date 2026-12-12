@@ -5,7 +5,7 @@
 #!raw-url=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/qqmusic.sgmodule
 #!category=签到
 #!arguments=merge:false
-#!arguments-desc=merge：false 独立通知；仅配好其他汇总时才设 true。三条 cron 时间卡活动时段，不建议改。
+#!arguments-desc=本模块只有 merge 一个参数。merge：通知方式，false=本模块独立弹通知（默认）；true=静默并入签到汇总（没装汇总模块时不要改 true，否则签到成功也没通知）。三条定时任务时间卡活动时段、不可调：07:30 每日任务（绿钻成长值+金币签到+每日任务）、9:00-10:59 定时金币（每分钟唤醒检查，未到点不联网）、00:05/08:05/12:05/16:05/20:05/22:05 红包雨。凭证抓取已内置：打开 QQ 音乐 App → 我的 → 会员中心，再进金币中心每日签到一次触发抓取；凭证自动续期，关机或断代理超过 3 天可能需要重新抓取。临时收藏/关注类任务默认关闭，不动账号状态。
 
 [Script]
 QQ音乐 Cookie = type=http-request,pattern=^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*(EveryDaySignLvzScore|GetSignInSummary),requires-body=true,max-size=0,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/qqmusic/qqmusic.js
