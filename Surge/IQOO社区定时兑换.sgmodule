@@ -1,4 +1,5 @@
-#!name=🐻 IQOO社区
+#!name=🐻 IQOO社区【兑换】
+#!raw-url=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/IQOO%E7%A4%BE%E5%8C%BA%E5%AE%9A%E6%97%B6%E5%85%91%E6%8D%A2.sgmodule
 #!category=自动化
 #!icon = https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Loon/icons/iqoo.jpg
 #!desc=IQOO社区酷币商城定时兑换：每天 11:00 一班，两个号一次跑完，不用补跑；商品ID=0 只列商品不兑换；每个号打开一次 IQOO 社区就自动存好登录态，和签到插件共用一套；抓完两个号可以把获取Token开关关掉
