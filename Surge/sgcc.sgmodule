@@ -1,4 +1,4 @@
-#!name=Paperclip · 网上国网签到（单条）
+#!name=Paperclip · 网上国网签到
 #!desc=国家电网积分每日签到，手机号+密码自动登录，无需抓包。默认每日 04:25。首次登录需短信验证时把验证码填进 sms 参数，15 分钟内再跑一次。
 #!author=MaYIHEI；三七/三仔维护 Surge 模块
 #!homepage=https://github.com/sanqi37777/Surge-Modules
