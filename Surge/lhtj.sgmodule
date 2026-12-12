@@ -1,11 +1,15 @@
-#!name=Paperclip · 龙湖天街签到（单条）
-#!desc=微信小程序 C2 通道签到；与 App 版共用次数，只选一套。默认每日 04:15，支持修改签到时间和独立通知。
-#!author=MaYIHEI；三七/七仔维护 Surge 模块
+#!name=Paperclip · 龙湖天街签到
+#!desc=微信小程序 C2 通道签到（与 App 版共用次数，只选一套），抓取与定时任务一体：打开「龙湖天街」小程序会员日日签点一次触发抓取，之后每天 04:15 自动签到。支持修改签到时间和独立通知。
+#!author=MaYIHEI；三七/三仔维护 Surge 模块
 #!homepage=https://github.com/sanqi37777/Surge-Modules
 #!raw-url=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/lhtj.sgmodule
 #!category=签到
 #!arguments=sign_time:"15 4 * * *",merge:false
-#!arguments-desc=sign_time：Cron 表达式（分 时 日 月 周），修改后由 Surge 使用该时间调度。merge：false 独立通知；仅配好其他汇总时才设 true。抓取模块单独安装，抓取成功后关闭。
+#!arguments-desc=sign_time：Cron 表达式（分 时 日 月 周），修改后由 Surge 使用该时间调度。merge：false 独立通知；仅配好其他汇总时才设 true。
 
 [Script]
+龙湖天街 Cookie = type=http-request,pattern=^https:\/\/gw2c-hw-open\.longfor\.com\/lmarketing-task-api-mvc-prod\/openapi\/task\/v1\/signature\/clock$,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/lhtj/lhtj.js
 龙湖天街签到 = type=cron,cronexp="{{{sign_time}}}",wake-system=true,timeout=120,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/lhtj/lhtj.js,argument="merge={{{merge}}}"
+
+[MITM]
+hostname = %APPEND% gw2c-hw-open.longfor.com
