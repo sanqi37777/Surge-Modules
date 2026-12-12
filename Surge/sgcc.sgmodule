@@ -1,0 +1,11 @@
+#!name=Paperclip · 网上国网签到（单条）
+#!desc=国家电网积分每日签到，手机号+密码自动登录，无需抓包。默认每日 04:25。首次登录需短信验证时把验证码填进 sms 参数，15 分钟内再跑一次。
+#!author=MaYIHEI；三七/三仔维护 Surge 模块
+#!homepage=https://github.com/sanqi37777/Surge-Modules
+#!raw-url=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/sgcc.sgmodule
+#!category=签到
+#!arguments=sign_time:"25 4 * * *",phone:,password:,sms:,merge:false
+#!arguments-desc=sign_time：Cron 表达式（分 时 日 月 周）。phone：网上国网手机号。password：网上国网密码（没设过先在 App 里设置；密码含 & 或 = 时改用 BoxJS 填 sgcc_phone/sgcc_password）。sms：首次登录短信验证码，平时留空。merge：false 独立通知；仅配好其他汇总时才设 true。
+
+[Script]
+网上国网签到 = type=cron,cronexp="{{{sign_time}}}",wake-system=true,timeout=120,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/sgcc/sgcc.js,argument="phone={{{phone}}}&password={{{password}}}&sms={{{sms}}}&merge={{{merge}}}"
