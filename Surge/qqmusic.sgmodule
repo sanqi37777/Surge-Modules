@@ -1,0 +1,13 @@
+#!name=Paperclip · QQ音乐签到（单条）
+#!desc=绿钻成长值 + 金币中心签到、每日任务、定时金币、红包雨，一次抓取自动续期。时间卡活动时段，保留作者排程：07:30 每日任务、9-10 点定时金币、红包雨六个时段。临时收藏/关注任务默认关。凭证抓取模块单独安装，抓取成功后关闭。
+#!author=MaYIHEI；三七/三仔维护 Surge 模块
+#!homepage=https://github.com/sanqi37777/Surge-Modules
+#!raw-url=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Surge/qqmusic.sgmodule
+#!category=签到
+#!arguments=merge:false
+#!arguments-desc=merge：false 独立通知；仅配好其他汇总时才设 true。抓取模块单独安装，抓取成功后关闭。三条 cron 时间卡活动时段，不建议改。
+
+[Script]
+QQ音乐每日任务 = type=cron,cronexp="30 7 * * *",wake-system=true,timeout=1200,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/qqmusic/qqmusic.js,argument="merge={{{merge}}}"
+QQ音乐定时金币 = type=cron,cronexp="* 9-10 * * *",wake-system=true,timeout=1200,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/qqmusic/qqmusic.js,argument="merge={{{merge}}}"
+QQ音乐红包雨 = type=cron,cronexp="5 0,8,12,16,20,22 * * *",wake-system=true,timeout=1200,script-path=https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Scripts/paperclip/qqmusic/qqmusic.js,argument="merge={{{merge}}}"
