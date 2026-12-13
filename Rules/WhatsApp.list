@@ -1,0 +1,27 @@
+# WhatsApp | Surge RULE-SET | 2026-12-13
+# 主配置用法：放在 [Rule] 中的 Meta、UDP 443 拒绝及兜底规则之前。
+# RULE-SET,WhatsApp.list,WhatsApp
+# 最后一项改成已有的、支持 UDP 的策略组名。与同名模块二选一。
+
+# 网页、客户端、群邀请、频道、消息长连接、媒体、通话信令及短链
+DOMAIN-SUFFIX,whatsapp.com,extended-matching
+DOMAIN-SUFFIX,whatsapp.net,extended-matching
+DOMAIN-SUFFIX,wa.me,extended-matching
+
+# 商业版和品牌相关入口
+DOMAIN-SUFFIX,whatsappbusiness.com,extended-matching
+DOMAIN-SUFFIX,whatsapp.biz,extended-matching
+DOMAIN-SUFFIX,whatsappbrand.com,extended-matching
+
+# 仅匹配带 WhatsApp 标识的 Meta 子域名
+DOMAIN-WILDCARD,*whatsapp*.fbcdn.net,extended-matching
+DOMAIN-WILDCARD,*whatsapp*.facebook.com,extended-matching
+
+# Meta AS32934 直连 IP 兜底。允许 IPv4 和 IPv6，不触发额外 DNS 查询。
+# 共享网络上的 Messenger 等服务也可能命中以下规则。需要严格区分时可注释以下三行。
+AND,((PROTOCOL,STUN),(IP-ASN,32934,no-resolve))
+AND,((PROTOCOL,UDP),(OR,((DEST-PORT,3478),(DEST-PORT,5349),(DEST-PORT,45395),(DEST-PORT,50318),(DEST-PORT,59234))),(IP-ASN,32934,no-resolve))
+AND,((PROTOCOL,TCP),(OR,((DEST-PORT,5222),(DEST-PORT,5223),(DEST-PORT,5228),(DEST-PORT,5242))),(IP-ASN,32934,no-resolve))
+
+# 不接管整个 Meta 网络、共享 Graph API、Apple 推送、iCloud 或任意对端 IP。
+# 通话若需减少点对点连接，在 WhatsApp 设置 → 隐私 → 高级中开启通话 IP 保护。
