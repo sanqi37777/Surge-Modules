@@ -36,7 +36,7 @@ if (candidate) {
     chunked: chunked
   };
   log.push(entry);
-  if (log.length > 100) log = log.slice(-100);
+  if (log.length > 500) log = log.slice(-500);
   $persistentStore.write(JSON.stringify(log), KEY);
   const sizeText = size >= 0 ? Math.round(size / 1024) + 'KB' : '分块上传大小未知';
   $notification.post('美团大文件上传', '疑似录音', method + ' ' + sizeText + ' ' + url.slice(0, 100));
