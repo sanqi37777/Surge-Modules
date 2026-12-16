@@ -4,7 +4,7 @@
 const KEY = 's3plus_watch_log';
 const THRESHOLD = 51200; // 50KB；录音再短也远超日常小请求，监控日志靠排除名单过滤
 const NOISE_HOST = /(peisongappmon|appsec|dreport|logan|catfront|shark)/i;
-const NOISE_URL = /(uploadPic|dataReport)/i;
+const NOISE_URL = /(uploadPic|dataReport|queryDyeingIds)/i;
 
 const method = String($request.method || '').toUpperCase();
 const url = String($request.url || '');
