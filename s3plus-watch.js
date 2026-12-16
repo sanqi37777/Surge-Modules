@@ -4,7 +4,7 @@ try{log=JSON.parse($persistentStore.read(KEY)||'[]')}catch(e){}
 const h=$request.headers||{};
 const ct=String(h['Content-Type']||h['content-type']||'');
 const bodyLen=$request.body?String($request.body).length:0;
-const isUpload=($request.method==='POST'||$request.method==='PUT')&&(bodyLen>51200||/multipart|audio|octet-stream/i.test(ct));
+const isUpload=($request.method==='POST'||$request.method==='PUT')&&(bodyLen>51200);
 const entry={t:new Date().toISOString(),method:$request.method,url:$request.url,ct:ct,bodyLen:bodyLen};
 log.push(entry);
 if(log.length>100)log=log.slice(-100);
