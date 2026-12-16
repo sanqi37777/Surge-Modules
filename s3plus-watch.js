@@ -4,6 +4,7 @@
 const KEY = 's3plus_watch_log';
 const THRESHOLD = 51200; // 50KB；录音再短也远超日常小请求，监控日志靠排除名单过滤
 const NOISE_HOST = /(peisongappmon|appsec|dreport|logan|catfront|shark)/i;
+const NOISE_URL = /uploadPic/i;
 
 const method = String($request.method || '').toUpperCase();
 const url = String($request.url || '');
@@ -19,7 +20,7 @@ const contentType = String(headers['content-type'] || '');
 const chunked = /chunked/i.test(String(headers['transfer-encoding'] || ''));
 
 const isWrite = method === 'POST' || method === 'PUT';
-const isNoise = NOISE_HOST.test(host);
+const isNoise = NOISE_HOST.test(host) || NOISE_URL.test(url);
 // s3plus 是对象存储，写入请求哪怕没带 Content-Length（分块上传）也值得记
 const candidate = isWrite && !isNoise && (size > THRESHOLD || (chunked && /s3plus/i.test(host)));
 
