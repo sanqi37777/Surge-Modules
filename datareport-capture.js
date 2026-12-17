@@ -90,8 +90,5 @@ try {
   }
 } catch (e) {}
 
-// 只在路口事件/头盔抽检时弹通知，普通轨迹包不打扰
-if (notifyText) {
-  $notification.post('安全数据已捕获', notifyText, Math.round(body.length / 1024) + 'KB');
-}
+// 大哥要求长期挂着不弹通知：只静默记录摘要，不打扰跑单
 $done({});
