@@ -1,13 +1,15 @@
-// 美团安全数据 dataReport 捕获 v2：只存内容供解析，请求原样放行，不拦截不改。
-// v1 的问题：body 只存前 200000 字符（今晚那包 204KB，尾巴会被切掉，JSON 解析不了），
-// 且没存 content-type/encoding，拿到手不知道是什么格式。
-// v2：存完整 body（上限 150 万字符，远超今晚的包）、只存 ct/ce/cl 三个头
-// （不存 cookie/token 类头）、只留最近 2 包，免得 persistentStore 膨胀。
+// 美团安全数据 dataReport 捕获 v3：请求原样放行，不拦截不改。
+// 原始包只留最近 2 包（datareport_capture）；另存一份轻量摘要（datareport_summary，留 500 条）
+// 供攒包分析路口事件：只记时间/均速/最高速/摸屏/路口事件/头盔识别结论，
+// 不存照片、不存 token/cookie、不存完整轨迹坐标流水。
 const KEY = 'datareport_capture';
+const SKEY = 'datareport_summary';
 const MAX_STORE = 1500000;
 
 let log = [];
 try { log = JSON.parse($persistentStore.read(KEY) || '[]'); } catch (e) {}
+let summary = [];
+try { summary = JSON.parse($persistentStore.read(SKEY) || '[]'); } catch (e) {}
 
 const body = $request.body ? String($request.body) : '';
 const headers = {};
@@ -26,5 +28,70 @@ log.push({
 });
 if (log.length > 2) log = log.slice(-2);
 $persistentStore.write(JSON.stringify(log), KEY);
-$notification.post('安全数据已捕获', 'dataReport', Math.round(body.length / 1024) + 'KB');
+
+// 摘要提取（失败不影响放行）
+let notifyText = '';
+try {
+  const parts = body.split('&');
+  let evRaw = '';
+  for (const p of parts) {
+    if (p.indexOf('eventData=') === 0) { evRaw = p.slice(10); break; }
+  }
+  if (evRaw) {
+    try { evRaw = decodeURIComponent(evRaw); } catch (e) {}
+    const ev = JSON.parse(evRaw);
+    const events = (ev && ev.data) || [];
+    for (const e of events) {
+      const c = (e && e.content) || {};
+      const entry = { t: new Date().toISOString(), eventTime: e.eventTime || '', len: body.length };
+      if (c.collectImage !== undefined || c.appRecognizeImageResult !== undefined) {
+        entry.type = 'helmet';
+        entry.sceneType = c.sceneType;
+        try {
+          const rec = JSON.parse(c.appRecognizeImageResult || '[]');
+          const r0 = Array.isArray(rec) ? rec[0] : rec;
+          if (r0) {
+            entry.hasHelmet = r0.hasHelmet;
+            entry.confidence = r0.confidence;
+            entry.isEquipValid = r0.isEquipValid;
+          }
+        } catch (e2) {}
+        notifyText = '头盔抽检包';
+      } else if (c.coordinates !== undefined || c.junctionEvents !== undefined) {
+        entry.type = 'trajectory';
+        entry.beginTime = c.beginTime;
+        entry.endTime = c.endTime;
+        entry.timeSlice = c.timeSlice;
+        entry.avgSpeed = typeof c.avgSpeed === 'number' ? Math.round(c.avgSpeed * 10) / 10 : c.avgSpeed;
+        entry.touchScreenCnt = c.touchScreenCnt;
+        entry.coordCount = Array.isArray(c.coordinates) ? c.coordinates.length : 0;
+        entry.junction = (Array.isArray(c.junctionEvents) ? c.junctionEvents : []).map(function (j) {
+          return { id: j.junctionId, action: j.action, ts: j.timestamp, lng: j.lng, lat: j.lat };
+        });
+        try {
+          const detail = JSON.parse(c.detail || '{}');
+          if (Array.isArray(detail.speedList) && detail.speedList.length) {
+            entry.speedMax = Math.round(Math.max.apply(null, detail.speedList) * 10) / 10;
+            entry.speedMin = Math.round(Math.min.apply(null, detail.speedList) * 10) / 10;
+          }
+          entry.coordMatch = detail.coordMatch;
+        } catch (e3) {}
+        if (entry.junction.length) {
+          notifyText = '路口事件 action=' + entry.junction.map(function (j) { return j.action; }).join(',');
+        }
+      } else {
+        entry.type = 'other';
+        entry.keys = Object.keys(c);
+      }
+      summary.push(entry);
+    }
+    if (summary.length > 500) summary = summary.slice(-500);
+    $persistentStore.write(JSON.stringify(summary), SKEY);
+  }
+} catch (e) {}
+
+// 只在路口事件/头盔抽检时弹通知，普通轨迹包不打扰
+if (notifyText) {
+  $notification.post('安全数据已捕获', notifyText, Math.round(body.length / 1024) + 'KB');
+}
 $done({});
