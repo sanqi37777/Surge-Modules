@@ -71,6 +71,39 @@ function captureEnabled() {
   return readArgs().capture;
 }
 
+
+// 抓登录态时同步写一份到兑换脚本的存储（iqoo_exchange_auth），
+// 这样只开签到模块的捕获，兑换也能用同一份完整登录态（含 X-Visitor）。
+function syncExchangeAuth() {
+  try {
+    if (typeof $request === "undefined" || !$request || !$request.headers) return;
+    const h = $request.headers;
+    const pick = (n) => { for (const k in h) if (k.toLowerCase() === n) return h[k]; return ""; };
+    const token = pick("authorization");
+    const xVisitor = pick("x-visitor");
+    if (!token || token.indexOf("Bearer ") !== 0 || !xVisitor) return;
+    let userId = "";
+    const m = String($request.url || "").match(/userId=(\d+)/);
+    if (m) userId = m[1];
+    let userName = "";
+    if (typeof $response !== "undefined" && $response && $response.body) {
+      try { const b = JSON.parse($response.body); if (b && b.Data) { if (b.Data.id) userId = String(b.Data.id); if (b.Data.mobile) userName = String(b.Data.mobile); } } catch (_) {}
+    }
+    if (!userId) return;
+    let list = [];
+    try { const s = $persistentStore.read("iqoo_exchange_auth"); if (s) { const p = JSON.parse(s); if (Array.isArray(p)) list = p; } } catch (_) {}
+    const old = list.find(a => String(a.userId) === userId);
+    const fresh = { userId, token, xVisitor, userName: userName || (old && old.userName) || "", updatedAt: new Date().toISOString() };
+    if (old && old.token === fresh.token && old.xVisitor === fresh.xVisitor) return;
+    list = list.filter(a => String(a.userId) !== userId);
+    list.push(fresh);
+    $persistentStore.write(JSON.stringify(list), "iqoo_exchange_auth");
+    console.log("[IQOO Surge] 登录态已同步给兑换脚本，账号 " + userId);
+  } catch (_) {}
+}
+
+if (typeof $request !== "undefined" && $request && $request.headers && captureEnabled()) syncExchangeAuth();
+
 if (typeof $request !== "undefined" && $request && $request.headers && !captureEnabled()) {
   console.log("[IQOO Surge] 获取Token开关已关，跳过捕获");
   $done({});
