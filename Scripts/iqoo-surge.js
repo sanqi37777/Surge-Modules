@@ -72,6 +72,20 @@ function captureEnabled() {
 }
 
 
+// 两个脚本同时捕获同一次登录态时只弹一条通知（10 秒内同一账号去重）
+function claimAuthNotice(userId) {
+  try {
+    const key = "iqoo_auth_notice";
+    const now = Date.now();
+    const raw = $persistentStore.read(key);
+    let last = null;
+    try { last = raw ? JSON.parse(raw) : null; } catch (_) {}
+    if (last && String(last.userId) === String(userId) && now - (Number(last.at) || 0) < 10000) return false;
+    $persistentStore.write(JSON.stringify({ userId: String(userId), at: now }), key);
+    return true;
+  } catch (_) { return true; }
+}
+
 // 抓登录态时同步写一份到兑换脚本的存储（iqoo_exchange_auth），
 // 这样只开签到模块的捕获，兑换也能用同一份完整登录态（含 X-Visitor）。
 function syncExchangeAuth() {
@@ -193,6 +207,18 @@ if (typeof $request !== "undefined" && $request && $request.headers && !captureE
         return;
       }
       code = code.replace(re, after);
+    }
+
+    // 可选增强（匹配不到不影响主流程，也不拦任务）：
+    // 1) 签到存储的条目也带上 updatedAt，兑换脚本合并时能判断新旧；
+    // 2) 和兑换脚本共用通知去重，两个模块同时捕获时只弹一条。
+    const signinTsRe = /("userName":\s*body\?\.Data\?\.mobile\s*\|\|\s*body\?\.Data\?\.id,)/;
+    if (signinTsRe.test(code)) {
+      code = code.replace(signinTsRe, '$1\n                "updatedAt": new Date().toISOString(),');
+    }
+    const noticeRe = /\$\.msg\(\$\.name,\s*`🎉账号\[\$\{newData\.userName\}\]更新token成功!`,\s*``\);/;
+    if (noticeRe.test(code)) {
+      code = code.replace(noticeRe, 'if (claimAuthNotice(newData.userId)) $&');
     }
 
     try {

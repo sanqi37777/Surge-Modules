@@ -1,5 +1,5 @@
 /*
- * IQOO社区定时兑换 v2026-12-18.2
+ * IQOO社区定时兑换 v2026-12-18.3
  * 综合：三七 2026-11-09 11:00 抓包（HAR）+ 原作者 xzxxn777 的 IQOO_Exchange.js
  *
  * 列表模式（v2026-11-10.1，按原作者做法改，三七 2026-11-10 20:24 亲口让改）：
@@ -54,12 +54,12 @@
  * 不要改这个脚本。账号不用填，全靠第 1 步抓登录态。
  */
 
-var VERSION = '2026-12-18.2';
+var VERSION = '2026-12-18.3';
 var API = 'https://bbs-api.iqoo.com/api';
 var SIGN_KEY = '2618194b0ebb620055e19cf9811d3c13'; // 原作者脚本里的签名密钥
 var APPID = '1002';
 var STORE_AUTH = 'iqoo_exchange_auth'; // 数组 [{userId, token, xVisitor, userName, updatedAt}]
-var STORE_SIGNIN = 'iqoos_data'; // 签到脚本的账号数组 [{userId, token, userName}]，只读、用来补账号
+var STORE_SIGNIN = 'iqoos_data'; // 签到脚本的账号数组 [{userId, token, userName, updatedAt}]，与兑换共用、双向补写
 var STORE_STATE = 'iqoo_exchange_state'; // {success: {userId: {giftId, at}}}
 
 var UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_3_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.80(0x18005030) NetType/WIFI Language/zh_CN';
@@ -369,6 +369,18 @@ function captureEnabled() {
   return toBool(args.capture, true);
 }
 
+// 两个脚本同时捕获同一次登录态时只弹一条通知（10 秒内同一账号去重）
+function claimAuthNotice(userId) {
+  try {
+    var key = 'iqoo_auth_notice';
+    var now = Date.now();
+    var last = parseJSON($persistentStore.read(key) || '');
+    if (last && String(last.userId) === String(userId) && now - (Number(last.at) || 0) < 10000) return false;
+    $persistentStore.write(JSON.stringify({ userId: String(userId), at: now }), key);
+    return true;
+  } catch (e) { return true; }
+}
+
 function captureAuth() {
   try {
     if (!captureEnabled()) {
@@ -378,8 +390,9 @@ function captureAuth() {
     }
     var token = headerValue($request.headers, 'authorization');
     var xVisitor = headerValue($request.headers, 'x-visitor');
-    if (!token || token.indexOf('Bearer ') !== 0 || !xVisitor) {
-      log('捕获跳过：请求头里没有完整的登录态');
+    // 没有 X-Visitor 也先存下 token，xVisitor 缺就沿用旧值；兑换请求再按需带上
+    if (!token || token.indexOf('Bearer ') !== 0) {
+      log('捕获跳过：请求头里没有可用的登录态');
       $done({});
       return;
     }
@@ -403,7 +416,7 @@ function captureAuth() {
     var before = list.length;
     var old = null;
     list.forEach(function (a) { if (String(a.userId) === userId) old = a; });
-    var fresh = { userId: userId, token: token, xVisitor: xVisitor, userName: userName || (old && old.userName) || '', updatedAt: new Date().toISOString() };
+    var fresh = { userId: userId, token: token, xVisitor: xVisitor || (old && old.xVisitor) || '', userName: userName || (old && old.userName) || '', updatedAt: new Date().toISOString() };
     upsertAccount(list, fresh);
     // 同步写给签到脚本：先读旧数据按 userId 合并，绝不整份覆盖丢号
     var signinList = readJSON(STORE_SIGNIN);
@@ -414,11 +427,13 @@ function captureAuth() {
       if (i >= 0) signinList[i] = entry; else signinList.push(entry);
     });
     writeJSON(STORE_SIGNIN, signinList);
-    if (old && old.token === fresh.token && old.xVisitor === fresh.xVisitor) {
+    if (old && old.token === fresh.token && (old.xVisitor || '') === fresh.xVisitor) {
       log('登录态无变化，不重复通知（已同步签到存储）');
     } else {
       writeJSON(STORE_AUTH, list);
-      notify('IQOO兑换', '登录态已保存', '账号[' + (fresh.userName || fresh.userId) + '] 已保存，当前共 ' + list.length + ' 个账号（签到和兑换共用）。');
+      if (claimAuthNotice(userId)) {
+        notify('IQOO兑换', '登录态已保存', '账号[' + (fresh.userName || fresh.userId) + '] 已保存，当前共 ' + list.length + ' 个账号（签到和兑换共用）。');
+      }
       log('登录态已保存，用户 ' + userId + '，共 ' + list.length + ' 个账号（之前 ' + before + ' 个）');
     }
   } catch (e) {
@@ -535,11 +550,16 @@ async function rushOne(acct, state) {
       return label + ' ✅ 兑换成功：' + name + '（第 ' + i + ' 次命中）。去 App 里看订单。';
     }
     // 这些情况重试也没用，直接停
-    if (/已兑|重复|上限|资格|不足/.test(lastMsg)) {
-      if (/已兑|重复|上限/.test(lastMsg)) {
-        state.success[uid] = { giftId: cfg.giftId, at: new Date().toISOString() };
-        writeJSON(STORE_STATE, state);
-      }
+    // 先分清“商品已兑完/库存不足”（没抢到，绝不能记成功）和“这个号已兑过/重复/上限”（记成功，之后跳过）
+    if (/已兑完|已售完|已抢光|售罄|库存不足|无库存|库存为\s*0/.test(lastMsg)) {
+      return label + ' 未成功：' + lastMsg + '（Code ' + lastCode + '）';
+    }
+    if (/已兑|重复|上限/.test(lastMsg)) {
+      state.success[uid] = { giftId: cfg.giftId, at: new Date().toISOString() };
+      writeJSON(STORE_STATE, state);
+      return label + ' 未成功：' + lastMsg + '（Code ' + lastCode + '）';
+    }
+    if (/资格|不足/.test(lastMsg)) {
       return label + ' 未成功：' + lastMsg + '（Code ' + lastCode + '）';
     }
     if (/登录|授权|过期|token|Token|401|403/.test(lastMsg) || lastCode === 401 || lastCode === 403) {
