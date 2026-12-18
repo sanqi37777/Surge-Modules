@@ -54,7 +54,7 @@
  * 不要改这个脚本。账号不用填，全靠第 1 步抓登录态。
  */
 
-var VERSION = '2026-11-10.3';
+var VERSION = '2026-12-18.1';
 var API = 'https://bbs-api.iqoo.com/api';
 var SIGN_KEY = '2618194b0ebb620055e19cf9811d3c13'; // 原作者脚本里的签名密钥
 var APPID = '1002';
@@ -259,21 +259,23 @@ function upsertAccount(list, acct) {
 // 有、这边没有的号也并进来（没 X-Visitor 也照样试一次）；
 // 插件参数里如果还填着单个账号（旧版留下的），也并进来兜底。
 function loadAccounts(args) {
-  var list = readAuthArray();
-  var signin = readJSON(STORE_SIGNIN);
-  if (Array.isArray(signin)) {
-    signin.forEach(function (s) {
-      if (!s || !s.userId || !s.token) return;
-      var exists = list.some(function (a) { return String(a.userId) === String(s.userId); });
-      if (!exists) list.push({ userId: String(s.userId), token: s.token, xVisitor: '', userName: s.userName || '', updatedAt: '' });
-    });
+  var byId = {};
+  var order = [];
+  function merge(a) {
+    if (!a || !a.userId || !a.token) return;
+    var id = String(a.userId);
+    var cur = byId[id];
+    if (!cur) { byId[id] = { userId: id, token: a.token, xVisitor: a.xVisitor || '', userName: a.userName || '', updatedAt: a.updatedAt || '' }; order.push(id); return; }
+    if (a.xVisitor && !cur.xVisitor) cur.xVisitor = a.xVisitor;
+    if (a.userName && !cur.userName) cur.userName = a.userName;
+    if ((a.updatedAt || '') > (cur.updatedAt || '')) { cur.token = a.token; if (a.xVisitor) cur.xVisitor = a.xVisitor; cur.updatedAt = a.updatedAt; }
   }
+  readAuthArray().forEach(merge);
+  var signin = readJSON(STORE_SIGNIN);
+  if (Array.isArray(signin)) signin.forEach(merge);
+  var list = order.map(function (id) { return byId[id]; });
   if (args && args.userId && !isPlaceholder(args.token)) {
-    upsertAccount(list, {
-      userId: String(args.userId), token: args.token,
-      xVisitor: isPlaceholder(args.xVisitor) ? '' : (args.xVisitor || ''),
-      userName: '', updatedAt: ''
-    });
+    upsertAccount(list, { userId: String(args.userId), token: args.token, xVisitor: isPlaceholder(args.xVisitor) ? '' : (args.xVisitor || ''), userName: '', updatedAt: '' });
   }
   return list;
 }
@@ -401,6 +403,7 @@ function captureAuth() {
       log('登录态无变化，不重复通知');
     } else {
       writeJSON(STORE_AUTH, list);
+      writeJSON(STORE_SIGNIN, list.map(function (a) { return { userId: a.userId, token: a.token, userName: a.userName || '' }; }));
       notify('IQOO兑换', '登录态已保存', '账号[' + (fresh.userName || fresh.userId) + '] 已保存，当前共 ' + list.length + ' 个账号（签到和兑换共用）。');
       log('登录态已保存，用户 ' + userId + '，共 ' + list.length + ' 个账号（之前 ' + before + ' 个）');
     }
