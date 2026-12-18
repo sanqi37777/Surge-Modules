@@ -54,7 +54,7 @@
  * 不要改这个脚本。账号不用填，全靠第 1 步抓登录态。
  */
 
-var VERSION = '2026-12-18.1';
+var VERSION = '2026-12-18.2';
 var API = 'https://bbs-api.iqoo.com/api';
 var SIGN_KEY = '2618194b0ebb620055e19cf9811d3c13'; // 原作者脚本里的签名密钥
 var APPID = '1002';
@@ -399,11 +399,19 @@ function captureAuth() {
     list.forEach(function (a) { if (String(a.userId) === userId) old = a; });
     var fresh = { userId: userId, token: token, xVisitor: xVisitor, userName: userName || (old && old.userName) || '', updatedAt: new Date().toISOString() };
     upsertAccount(list, fresh);
+    // 同步写给签到脚本：先读旧数据按 userId 合并，绝不整份覆盖丢号
+    var signinList = readJSON(STORE_SIGNIN);
+    if (!Array.isArray(signinList)) signinList = signinList && signinList.userId ? [signinList] : [];
+    list.forEach(function (a) {
+      var entry = { userId: a.userId, token: a.token, userName: a.userName || '' };
+      var i = signinList.findIndex(function (s) { return String(s.userId) === String(a.userId); });
+      if (i >= 0) signinList[i] = entry; else signinList.push(entry);
+    });
+    writeJSON(STORE_SIGNIN, signinList);
     if (old && old.token === fresh.token && old.xVisitor === fresh.xVisitor) {
-      log('登录态无变化，不重复通知');
+      log('登录态无变化，不重复通知（已同步签到存储）');
     } else {
       writeJSON(STORE_AUTH, list);
-      writeJSON(STORE_SIGNIN, list.map(function (a) { return { userId: a.userId, token: a.token, userName: a.userName || '' }; }));
       notify('IQOO兑换', '登录态已保存', '账号[' + (fresh.userName || fresh.userId) + '] 已保存，当前共 ' + list.length + ' 个账号（签到和兑换共用）。');
       log('登录态已保存，用户 ' + userId + '，共 ' + list.length + ' 个账号（之前 ' + before + ' 个）');
     }
