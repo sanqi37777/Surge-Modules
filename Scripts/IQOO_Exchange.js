@@ -1,5 +1,5 @@
 /*
- * IQOO社区定时兑换 v2026-11-10.1
+ * IQOO社区定时兑换 v2026-12-18.2
  * 综合：三七 2026-11-09 11:00 抓包（HAR）+ 原作者 xzxxn777 的 IQOO_Exchange.js
  *
  * 列表模式（v2026-11-10.1，按原作者做法改，三七 2026-11-10 20:24 亲口让改）：
@@ -268,7 +268,13 @@ function loadAccounts(args) {
     if (!cur) { byId[id] = { userId: id, token: a.token, xVisitor: a.xVisitor || '', userName: a.userName || '', updatedAt: a.updatedAt || '' }; order.push(id); return; }
     if (a.xVisitor && !cur.xVisitor) cur.xVisitor = a.xVisitor;
     if (a.userName && !cur.userName) cur.userName = a.userName;
-    if ((a.updatedAt || '') > (cur.updatedAt || '')) { cur.token = a.token; if (a.xVisitor) cur.xVisitor = a.xVisitor; cur.updatedAt = a.updatedAt; }
+    var aTime = a.updatedAt || '';
+    var curTime = cur.updatedAt || '';
+    if ((aTime && curTime && aTime > curTime) || (!curTime && a.token !== cur.token)) {
+      cur.token = a.token;
+      if (a.xVisitor) cur.xVisitor = a.xVisitor;
+      if (aTime) cur.updatedAt = aTime;
+    }
   }
   readAuthArray().forEach(merge);
   var signin = readJSON(STORE_SIGNIN);
@@ -403,7 +409,7 @@ function captureAuth() {
     var signinList = readJSON(STORE_SIGNIN);
     if (!Array.isArray(signinList)) signinList = signinList && signinList.userId ? [signinList] : [];
     list.forEach(function (a) {
-      var entry = { userId: a.userId, token: a.token, userName: a.userName || '' };
+      var entry = { userId: a.userId, token: a.token, userName: a.userName || '', updatedAt: a.updatedAt || '' };
       var i = signinList.findIndex(function (s) { return String(s.userId) === String(a.userId); });
       if (i >= 0) signinList[i] = entry; else signinList.push(entry);
     });
