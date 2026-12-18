@@ -81,7 +81,7 @@ function syncExchangeAuth() {
     const pick = (n) => { for (const k in h) if (k.toLowerCase() === n) return h[k]; return ""; };
     const token = pick("authorization");
     const xVisitor = pick("x-visitor");
-    if (!token || token.indexOf("Bearer ") !== 0 || !xVisitor) return;
+    if (!token || token.indexOf("Bearer ") !== 0) return;
     let userId = "";
     const m = String($request.url || "").match(/userId=(\d+)/);
     if (m) userId = m[1];
@@ -91,12 +91,12 @@ function syncExchangeAuth() {
     }
     if (!userId) return;
     let list = [];
-    try { const s = $persistentStore.read("iqoo_exchange_auth"); if (s) { const p = JSON.parse(s); if (Array.isArray(p)) list = p; } } catch (_) {}
+    try { const s = $persistentStore.read("iqoo_exchange_auth"); if (s) { const p = JSON.parse(s); if (Array.isArray(p)) list = p; else if (p && p.userId) list = [p]; } } catch (_) {}
     const old = list.find(a => String(a.userId) === userId);
-    const fresh = { userId, token, xVisitor, userName: userName || (old && old.userName) || "", updatedAt: new Date().toISOString() };
+    const fresh = { userId, token, xVisitor: xVisitor || (old && old.xVisitor) || "", userName: userName || (old && old.userName) || "", updatedAt: new Date().toISOString() };
     if (old && old.token === fresh.token && old.xVisitor === fresh.xVisitor) return;
-    list = list.filter(a => String(a.userId) !== userId);
-    list.push(fresh);
+    const idx = list.findIndex(a => String(a.userId) === userId);
+    if (idx >= 0) list[idx] = fresh; else list.push(fresh);
     $persistentStore.write(JSON.stringify(list), "iqoo_exchange_auth");
     console.log("[IQOO Surge] 登录态已同步给兑换脚本，账号 " + userId);
   } catch (_) {}
