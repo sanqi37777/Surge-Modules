@@ -93,7 +93,7 @@ $.merge = typeof $argument === "string" ? /(^|&)merge=true(&|$)/.test($argument)
 const CHECKIN_RUN = typeof $request !== "undefined" && /^http:\/\/1\.1\.1\.1\/checkin\//.test($request.url);
 if (CHECKIN_RUN) { const end = $.done.bind($); $.done = () => end({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: $.getdata("unicom_status") || "{}" } }); }
 
-const SCRIPT_VERSION = "2026-12-11.r7"; // 改一次 +1,确认拉到最新版
+const SCRIPT_VERSION = "2026-12-11.r8"; // 改一次 +1,确认拉到最新版
 $.log(`[INFO] 脚本版本 ${SCRIPT_VERSION}`);
 
 const KEY_LOGIN = "unicom_login"; // [{ appId, token, cookie }],Scripting 移动组件从 BoxJS 导入
@@ -143,7 +143,14 @@ async function main() {
         return;
     }
     const results = [];
-    for (const item of list) results.push(await signOne(item));
+    for (const item of list) {
+        try {
+            results.push(await signOne(item));
+        } catch (e) {
+            const phone = mask(cookieValue((item && item.cookie) || "", "c_mobile") || "未知号码");
+            results.push({ phone, lines: [`❌ 异常:${String((e && e.message) || e).slice(0, 40)}`], state: "fail", error: String((e && e.message) || e).slice(0, 40) });
+        }
+    }
     if (results.some((r) => r.renewed)) $.setdata(JSON.stringify(list), KEY_LOGIN);
 
     const multi = results.length > 1;
@@ -168,6 +175,10 @@ async function signOne(item) {
     const contPath = `/signin/getContinuous?taskId=&channel=shouye&imei=${encodeURIComponent(imei)}`;
 
     let cont = await act(item, "GET", contPath);
+    if (cont === null) {
+        // 网络层失败(已重试 3 次)不等于 Cookie 失效:不再续登,避免误报「登录已失效」
+        return fail(out, "网络异常", { desc: "网络异常" });
+    }
     if (!isOk(cont)) {
         $.log(`[WARN] ${phone} 查签到状态失败,尝试续登: ${JSON.stringify(cont).slice(0, 200)}`);
         if (!(await relogin(item))) {
@@ -177,6 +188,7 @@ async function signOne(item) {
         }
         out.renewed = true;
         cont = await act(item, "GET", contPath);
+        if (cont === null) return fail(out, "网络异常", { desc: "网络异常" });
         if (!isOk(cont)) return fail(out, "查询签到状态失败", cont);
     }
 
@@ -302,15 +314,31 @@ async function act(item, method, path, body) {
 }
 
 function request(method, opts) {
-    return new Promise((resolve) => {
+    if (!opts.timeout) opts.timeout = 15;
+    const once = () => new Promise((resolve) => {
         $.send(opts, method, (err, resp, data) => {
-            if (err) {
-                $.log(`[ERROR] ${opts.url.split("?")[0]} ${err}`);
-                return resolve(null);
-            }
+            if (err) return resolve({ __err: String(err) });
             resolve({ resp, data });
         });
     });
+    return (async () => {
+        for (let i = 0; i < 3; i++) {
+            const r = await once();
+            if (r.__err) {
+                // 网络层失败(连接/超时)重试 2 次,间隔 3s/6s;最终失败返回 null,不触发续登
+                if (i < 2) { await wait(i === 0 ? 3000 : 6000); continue; }
+                $.log(`[ERROR] ${opts.url.split("?")[0]} ${r.__err}`);
+                return null;
+            }
+            const status = r.resp && (r.resp.statusCode || r.resp.status);
+            if (status >= 500) {
+                if (i < 2) { await wait(i === 0 ? 3000 : 6000); continue; }
+                return r;
+            }
+            return r;
+        }
+        return null;
+    })();
 }
 
 function isOk(r) {

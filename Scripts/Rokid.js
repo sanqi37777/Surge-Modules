@@ -32,75 +32,101 @@ function maskPhone(p) {
 
 !(async () => {
     await main();
-})().catch((e) => { $.log(e) }).finally(() => { $.done({}); });
+})().catch(async (e) => {
+    $.log(e);
+    notice += `运行异常：${e && e.message ? e.message : e}\n`;
+    if (notice) await sendMsg(notice);
+}).finally(() => { $.done({}); });
 
 async function main() {
     console.log('作者：@xzxxn777\n频道：https://t.me/xzxxn777\n群组：https://t.me/xzxxn7777\n自用机场推荐：https://xn--diqv0fut7b.com\n');
 
     let arr = Rokid.split(" ");
     for (const item of arr) {
-        const phone = item.split("&")[0];
-        const password = item.split("&")[1];
-        console.log(`用户：${maskPhone(phone)}开始任务`);
+        let cur = '';
+        try {
+            const phone = item.split("&")[0];
+            const password = item.split("&")[1];
+            cur = maskPhone(phone);
+            console.log(`用户：${cur}开始任务`);
 
-        // 账号/密码按 x-www-form-urlencoded 编码，避免密码里含 & + = 时把登录请求体截断
-        let login = await loginPost('/oauth/token.do', `username=${encodeURIComponent(phone)}&password=${encodeURIComponent(password)}&grant_type=foo&scope=Rokid AR`);
-        if (!login || !login.access_token) {
-            // 登录失败时不再继续（原来会拿 undefined 当 token 跑完整个流程并抛 TypeError，连带后面的账号一起中断）
-            console.log(`用户：${maskPhone(phone)}登录失败：${(login && (login.msg || login.message)) || '网络错误或返回异常'}`);
-            console.log("————————————");
-            continue;
-        }
-        token = login.access_token;
-
-        console.log('开始签到');
-        let sign = await commonPost(`/person/credit/userSign`);
-        console.log(sign.msg);
-
-        let taskList = await commonPost('/person/credit/queryCreditUserMissionList', {});
-        for (let task of taskList.data) {
-            console.log(`任务：${task.creditMissionDesc}`);
-
-            if (task.creditIsMissionComplete) {
-                console.log('任务已完成');
+            // 账号/密码按 x-www-form-urlencoded 编码，避免密码里含 & + = 时把登录请求体截断
+            let login = await loginPost('/oauth/token.do', `username=${encodeURIComponent(phone)}&password=${encodeURIComponent(password)}&grant_type=foo&scope=Rokid AR`);
+            if (!login || login.__err || !login.access_token) {
+                console.log(`用户：${cur}登录失败：${(login && (login.__err || login.msg || login.message)) || '网络错误或返回异常'}`);
+                notice += `用户：${cur} 登录失败\n`;
+                console.log("————————————");
                 continue;
             }
+            token = login.access_token;
 
-            if (task.creditMissionDesc.includes('邀请有礼')) {
-                let share = await commonPost('/person/credit/share');
-                console.log(share.msg);
+            console.log('开始签到');
+            let sign = await commonPost('/person/credit/userSign');
+            if (!sign || sign.__err || !sign.msg) {
+                console.log(`用户：${cur} 签到接口异常`);
+                notice += `用户：${cur} 签到失败\n`;
+                continue;
             }
+            console.log(sign.msg);
 
-            if (task.creditMissionDesc.includes('分享')) {
-                let share = await commonPost('/person/credit/share?shareType=1', {});
-                console.log(share.msg);
+            let taskList = await commonPost('/person/credit/queryCreditUserMissionList', {});
+            if (!taskList || taskList.__err || !taskList.data) {
+                console.log(`用户：${cur} 任务列表接口异常`);
+                notice += `用户：${cur} 任务列表获取失败\n`;
+                continue;
             }
+            for (let task of taskList.data) {
+                console.log(`任务：${task.creditMissionDesc}`);
 
-            if (task.creditMissionDesc.includes('评论')) {
-                let newsList = await commonGet('/person/post/list?pageNum=1&pageSize=10');
-                let add = await commonPost('/person/reply/add', {
-                    "postId": newsList.data.list[0].postId,
-                    "content": "6"
-                });
-                console.log(add.msg);
-            }
+                if (task.creditIsMissionComplete) {
+                    console.log('任务已完成');
+                    continue;
+                }
 
-            if (task.creditMissionDesc.includes('点赞')) {
-                let newsList = await commonGet('/person/post/list?pageNum=1&pageSize=10');
-                for (let i = 0; i < 3; i++) {
-                    let like = await commonPost('/person/post/like', {
-                        "postId": newsList.data.list[i].postId
+                if (task.creditMissionDesc.includes('邀请有礼')) {
+                    let share = await commonPost('/person/credit/share');
+                    console.log(share && share.msg);
+                }
+
+                if (task.creditMissionDesc.includes('分享')) {
+                    let share = await commonPost('/person/credit/share?shareType=1', {});
+                    console.log(share && share.msg);
+                }
+
+                if (task.creditMissionDesc.includes('评论')) {
+                    let newsList = await commonGet('/person/post/list?pageNum=1&pageSize=10');
+                    let add = await commonPost('/person/reply/add', {
+                        "postId": newsList.data.list[0].postId,
+                        "content": "6"
                     });
-                    console.log(like.msg);
+                    console.log(add && add.msg);
+                }
+
+                if (task.creditMissionDesc.includes('点赞')) {
+                    let newsList = await commonGet('/person/post/list?pageNum=1&pageSize=10');
+                    for (let i = 0; i < 3; i++) {
+                        let like = await commonPost('/person/post/like', {
+                            "postId": newsList.data.list[i].postId
+                        });
+                        console.log(like && like.msg);
+                    }
                 }
             }
-        }
 
-        console.log("————————————");
-        console.log("积分查询");
-        let info = await commonGet('/person/user/info');
-        console.log(`拥有积分: ${info.data.creditValue}\n`);
-        notice += `用户：${maskPhone(phone)} 拥有积分: ${info.data.creditValue}\n`;
+            console.log("————————————");
+            console.log("积分查询");
+            let info = await commonGet('/person/user/info');
+            if (!info || info.__err || !info.data || typeof info.data.creditValue === 'undefined') {
+                console.log(`用户：${cur} 积分查询异常`);
+                notice += `用户：${cur} 积分查询失败\n`;
+                continue;
+            }
+            console.log(`拥有积分: ${info.data.creditValue}\n`);
+            notice += `用户：${cur} 拥有积分: ${info.data.creditValue}\n`;
+        } catch (e) {
+            console.log(`用户：${cur || '未知'} 异常：${e && e.message}`);
+            notice += `用户：${cur || '未知'} 异常，已跳过\n`;
+        }
     }
 
     if (notice) {
@@ -120,22 +146,21 @@ async function loginPost(url, body) {
                 'user-agent': 'okhttp/4.12.0',
                 'Accept-Encoding': 'gzip'
             },
-            body: body
+            body: body,
+            timeout: 15
         };
 
         $.post(options, async (err, resp, data) => {
             try {
                 if (err) {
-                    console.log(`${JSON.stringify(err)}`);
-                    console.log(`${$.name} API请求失败，请检查网路重试`);
-                } else {
-                    await $.wait(2000);
-                    resolve(JSON.parse(data));
+                    console.log(`${$.name} 请求失败：${JSON.stringify(err)}`);
+                    resolve({ __err: String(err) });
+                    return;
                 }
+                await $.wait(2000);
+                resolve(JSON.parse(data));
             } catch (e) {
-                $.logErr(e, resp);
-            } finally {
-                resolve();
+                resolve({ __err: String(e && e.message ? e.message : e) });
             }
         });
     });
@@ -154,22 +179,21 @@ async function commonPost(url, body) {
                 'user-agent': 'okhttp/4.12.0',
                 'Accept-Encoding': 'gzip'
             },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            timeout: 15
         };
 
         $.post(options, async (err, resp, data) => {
             try {
                 if (err) {
-                    console.log(`${JSON.stringify(err)}`);
-                    console.log(`${$.name} API请求失败，请检查网路重试`);
-                } else {
-                    await $.wait(2000);
-                    resolve(JSON.parse(data));
+                    console.log(`${$.name} 请求失败：${JSON.stringify(err)}`);
+                    resolve({ __err: String(err) });
+                    return;
                 }
+                await $.wait(2000);
+                resolve(JSON.parse(data));
             } catch (e) {
-                $.logErr(e, resp);
-            } finally {
-                resolve();
+                resolve({ __err: String(e && e.message ? e.message : e) });
             }
         });
     });
@@ -187,22 +211,21 @@ async function commonGet(url) {
                 'languageType': '1',
                 'user-agent': 'okhttp/4.12.0',
                 'Accept-Encoding': 'gzip'
-            }
+            },
+            timeout: 15
         };
 
         $.get(options, async (err, resp, data) => {
             try {
                 if (err) {
-                    console.log(`${JSON.stringify(err)}`);
-                    console.log(`${$.name} API请求失败，请检查网路重试`);
-                } else {
-                    await $.wait(2000);
-                    resolve(JSON.parse(data));
+                    console.log(`${$.name} 请求失败：${JSON.stringify(err)}`);
+                    resolve({ __err: String(err) });
+                    return;
                 }
+                await $.wait(2000);
+                resolve(JSON.parse(data));
             } catch (e) {
-                $.logErr(e, resp);
-            } finally {
-                resolve();
+                resolve({ __err: String(e && e.message ? e.message : e) });
             }
         });
     });
