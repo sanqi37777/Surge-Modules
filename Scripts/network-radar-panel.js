@@ -8,7 +8,8 @@ var SERVICES = [
   ["YouTube", "https://www.youtube.com/"],
   ["Spotify", "https://open.spotify.com/"],
   ["Telegram", "https://telegram.org/"],
-  ["GitHub", "https://github.com/"]
+  ["GitHub", "https://github.com/"],
+  ["巴哈姆特", "https://ani.gamer.com.tw/"]
 ];
 var GROUPS = ["节点选择", "智能助理", "Muse", "电报信息", "油管视频", "Spotify", "谷歌服务"];
 
@@ -41,9 +42,10 @@ function finish(force) {
   if (g.length) lines.push(g.join("  "));
   var ai = [], media = [];
   SERVICES.forEach(function (s, i) {
-    var mark = out.svc[s[0]] ? "✓" : "✗";
+    var mark = out.svc[s[0]] ? "●" : "○";
     (i < 4 ? ai : media).push(s[0] + mark);
   });
+  lines.push("─ ─ ─ ─ ─ ─ ─ ─");
   lines.push("AI " + ai.join("  "));
   lines.push("常用 " + media.join("  "));
   var okCount = SERVICES.filter(function (s) { return out.svc[s[0]]; }).length;
