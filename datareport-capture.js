@@ -8,8 +8,11 @@ const MAX_STORE = 1500000;
 
 let log = [];
 try { log = JSON.parse($persistentStore.read(KEY) || '[]'); } catch (e) {}
+// 本地键若被写成非数组（旧版本/手工改过），push 会抛异常导致 $done 不执行、请求卡住。
+if (!Array.isArray(log)) log = [];
 let summary = [];
 try { summary = JSON.parse($persistentStore.read(SKEY) || '[]'); } catch (e) {}
+if (!Array.isArray(summary)) summary = [];
 
 const body = $request.body ? String($request.body) : '';
 const headers = {};

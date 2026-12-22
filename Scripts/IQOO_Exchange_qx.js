@@ -410,7 +410,7 @@ function captureAuth() {
     var userName = '';
     var m = String($request.url || '').match(/userId=(\d+)/);
     if (m) userId = m[1];
-    if ($response && $response.body) {
+    if (typeof $response !== 'undefined' && $response && $response.body) {
       var body = parseJSON($response.body);
       if (body && body.Data) {
         if (body.Data.id) userId = String(body.Data.id);
@@ -549,11 +549,16 @@ async function rushOne(acct, state) {
       return label + ' ✅ 兑换成功：' + name + '（第 ' + i + ' 次命中）。去 App 里看订单。';
     }
     // 这些情况重试也没用，直接停
-    if (/已兑|重复|上限|资格|不足/.test(lastMsg)) {
-      if (/已兑|重复|上限/.test(lastMsg)) {
-        state.success[uid] = { giftId: cfg.giftId, at: new Date().toISOString() };
-        writeJSON(STORE_STATE, state);
-      }
+    // 先分清“商品已兑完/库存不足”（没抢到，绝不能记成功）和“这个号已兑过/重复/上限”（记成功，之后跳过）
+    if (/已兑完|已售完|已抢光|售罄|库存不足|无库存|库存为\s*0/.test(lastMsg)) {
+      return label + ' 未成功：' + lastMsg + '（Code ' + lastCode + '）';
+    }
+    if (/已兑|重复|上限/.test(lastMsg)) {
+      state.success[uid] = { giftId: cfg.giftId, at: new Date().toISOString() };
+      writeJSON(STORE_STATE, state);
+      return label + ' 未成功：' + lastMsg + '（Code ' + lastCode + '）';
+    }
+    if (/资格|不足/.test(lastMsg)) {
       return label + ' 未成功：' + lastMsg + '（Code ' + lastCode + '）';
     }
     if (/登录|授权|过期|token|Token|401|403/.test(lastMsg) || lastCode === 401 || lastCode === 403) {

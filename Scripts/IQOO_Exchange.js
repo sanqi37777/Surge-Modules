@@ -400,7 +400,7 @@ function captureAuth() {
     var userName = '';
     var m = String($request.url || '').match(/userId=(\d+)/);
     if (m) userId = m[1];
-    if ($response && $response.body) {
+    if (typeof $response !== 'undefined' && $response && $response.body) {
       var body = parseJSON($response.body);
       if (body && body.Data) {
         if (body.Data.id) userId = String(body.Data.id);

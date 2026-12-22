@@ -138,7 +138,8 @@ if (JSON.parse($.getdata("mishop_clear") || "false")) {
         // 已签判断: code !== 0 且消息里有 "已" / "重复" / "完成"
         const r1msg = r1.message || r1.msg || '';
         if (r1.code !== 0 || !r1.data || !r1.data.taskToken) {
-            if (/已|重复|完成|done/i.test(r1msg)) {
+            // 只认「已签到/已领取/已完成」这类明确语义;原来的 /已/ 会把「活动已结束」等错误也当成今日已签(失败报成功)
+            if (/已签|已领取|已领|已完成|重复|done/i.test(r1msg)) {
                 saveStatus('ok', '今日已签');
                 $.msg($.name, `✨ ${userId} 今日已签`, r1msg);
             } else {

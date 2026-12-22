@@ -29,7 +29,8 @@ try {
         "账密已保存 ✅",
         "已抓到登录账密, 之后每天 08:05 自动重新登录签到领 $25。改密码后重新手动登录一次即可刷新。"
       );
-      console.log("[ar-capture] credential saved for user: " + cred.username);
+      // 日志不打印用户名/账密（用户名常为邮箱，与 qx 版保持一致）
+      console.log("[ar-capture] credential saved");
     }
   }
 } catch (e) {

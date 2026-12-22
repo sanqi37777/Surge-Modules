@@ -7,7 +7,7 @@
 **一个模块只能在一边跑。先在 Surge 里停用（或删除）对应的模块，再在 Loon 里启用它的插件，绝不要两边同时开。** 两边同时跑，签到会重复触发、通知会重复发，蜂鸟商城抢购会重复下单——话费红包每月只能抢中 1 次，重复跑可能直接烧掉当月额度。
 
 - 蜂鸟商城抢购插件在 2026 年 11 月剩余时间**保持关闭**，12 月 1 日 10 点场前再开（11 月额度已抢到）。
-- 切换当天注意：早上 06:00–06:40 是签到集中时段，别在这个时间段前后脚切换，避免某一家漏签或两家都跑。
+- 切换当天注意：早上 06:05–06:40 是签到集中时段，别在这个时间段前后脚切换，避免某一家漏签或两家都跑。
 
 ## 安装方法
 
@@ -17,7 +17,6 @@
 
 | 插件 | 安装链接 |
 |---|---|
-| 中国移动自动签到 | https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Loon/cmcc_checkin.plugin |
 | 中国联通首页签到 | https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Loon/unicom_checkin.plugin |
 | 蜂鸟众包自动签到 | https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Loon/fengniao_checkin.plugin |
 | 蜂鸟商城话费红包抢购 | https://raw.githubusercontent.com/sanqi37777/Surge-Modules/main/Loon/fengniao_mall_rush.plugin |
@@ -41,7 +40,6 @@ Loon 与 Surge 是两个 App，Surge 里已存的登录态、Cookie、Token 一�
 
 | 插件 | 打开这个 App，做这个动作 |
 |---|---|
-| 中国移动自动签到 | 中国移动 App → 我的 → 签到领流量，进一次签到页 |
 | 中国联通首页签到 | 联通 App → 退出登录 → 切换账号登录一次（或直接在插件参数里粘贴完整 Cookie） |
 | 蜂鸟众包自动签到 | 蜂鸟众包 App，正常打开一次 |
 | 蜂鸟商城话费红包抢购 | 蜂鸟众包 App，正常打开一次；再手动运行一次插件里的「蜂鸟商城手机号预存」 |
@@ -54,7 +52,6 @@ Loon 与 Surge 是两个 App，Surge 里已存的登录态、Cookie、Token 一�
 
 | 插件 | 参数 | 填什么 |
 |---|---|---|
-| 中国移动自动签到 | 手机号 cmcc_phone | 自己的 11 位手机号（默认是占位文字 fill-your-phone，不改会通知提醒） |
 | 中国联通首页签到 | 完整 Cookie unicom_cookie | 联通 App 的完整 Cookie（小组件用的那条）；留空则回落到 token_online 捕获路径 |
 | 蜂鸟商城话费红包抢购 | 支付宝手机号 mobile | 支付宝绑定的手机号，只用于下单前自校验 |
 | Rokid每日任务 | 账号密码 accounts | 格式 `账号&密码`，多个账号用空格分隔 |
@@ -67,7 +64,6 @@ Loon 与 Surge 是两个 App，Surge 里已存的登录态、Cookie、Token 一�
 
 | 时间 | 任务 |
 |---|---|
-| 06:00 | 中国移动自动签到 |
 | 06:05 | 中国联通首页签到 |
 | 06:10 | 蜂鸟众包自动签到 |
 | 06:15 | PingMe 签到 |
@@ -98,5 +94,5 @@ Loon 与 Surge 是两个 App，Surge 里已存的登录态、Cookie、Token 一�
 
 ### 转换时改动过的两处
 
-- Rokid：Surge 版模块里定时表达式两边是全角引号，Loon 版已改成标准引号，时间不变（08:34、17:34）。
+- Rokid：Surge 版模块原先定时表达式两边是全角引号，现已统一改成标准引号；两边时间一致（08:34、17:34）。
 - IQOO / 春风摩托：Surge 版里「禁用获取Cookie / 禁用MITM」两个参数并不实际控制任何脚本行（只是提示性文字），Loon 版未保留；如需停用捕获，直接在 Loon 里停用本插件或对应脚本即可。

@@ -24,7 +24,17 @@ PingMe 每日签到 + 看视频领金币，支持多账号。
 // env.js 全局
 const $ = new Env("PingMe");
 const ckName = "pingme_accounts_v1";
-var userCookie = ($.isNode() ? JSON.parse(process.env[ckName]) : JSON.parse($.getdata(ckName))) || '';
+var userCookie = (function () {
+  // 顶层解析必须容错：Surge/Loon 首次运行存储为空、或存储里是旧的/非 JSON 内容时，
+  // 直接 JSON.parse 会在脚本最顶部抛异常，$done 永远不会被调用（脚本卡住不返回）。
+  try {
+    const raw = $.isNode() ? process.env[ckName] : $.getdata(ckName);
+    if (!raw) return '';
+    return JSON.parse(raw) || '';
+  } catch (e) {
+    return '';
+  }
+})();
 //-------------------- 一般不动变量区域 -------------------------------------
 const Notify = 1; //0为关闭通知,1为打开通知,默认为1
 let notify = '';
@@ -518,7 +528,8 @@ async function getCookie() {
 async function main() {
   try {
     $.log('\n================== 任务 ==================\n');
-    const store = userCookie;
+    // userCookie 只在脚本启动时读一次，取不到（或旧格式）时回退到 loadStore()，避免 store.order 直接报 TypeError
+    const store = (userCookie && userCookie.accounts) ? userCookie : loadStore();
     const ids = store.order.filter(id => store.accounts[id]);
     if (!ids.length) {
       const msg = '未抓到任何账号，请先打开 PingMe 触发抓包（或 Node 环境配置 pingme_data）';

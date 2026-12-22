@@ -151,9 +151,12 @@ function getCookie() {
   }
   const ckChanged = (($.getjson(CK_KEY, {}) || {})['x-lf-usertoken']) !== usertoken;
   $.setdata(JSON.stringify(data), CK_KEY);
-  if (ckChanged) $.setdata(String(Date.now()), 'lhtj_ck'); // Cookie 抓取时间(变了才记),签到战报显示 Cookie 已用几天
-  $.setdata('', 'lhtj_status'); // 新 Cookie 待签到验证,先撤掉旧的体检结果
-  $.msg($.name, '✅ 龙湖天街 Cookie 获取成功', '可关闭重写规则');
+  // 同一 token 打开页面可能重复触发：只有抓到的登录态变了才清旧状态并通知一次
+  if (ckChanged) {
+    $.setdata(String(Date.now()), 'lhtj_ck'); // Cookie 抓取时间(变了才记),签到战报显示 Cookie 已用几天
+    $.setdata('', 'lhtj_status'); // 新 Cookie 待签到验证,先撤掉旧的体检结果
+    $.msg($.name, '✅ 龙湖天街 Cookie 获取成功', '可关闭重写规则');
+  }
   $done({});
 }
 

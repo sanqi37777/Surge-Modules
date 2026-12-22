@@ -27,6 +27,8 @@ const candidate = isWrite && !isNoise && (size > THRESHOLD || (chunked && /s3plu
 if (candidate) {
   let log = [];
   try { log = JSON.parse($persistentStore.read(KEY) || '[]'); } catch (e) {}
+  // 本地键若被写成非数组，push 会抛异常导致 $done 不执行、上传请求卡住。
+  if (!Array.isArray(log)) log = [];
   const entry = {
     t: new Date().toISOString(),
     method: method,

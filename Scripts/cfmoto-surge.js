@@ -99,7 +99,7 @@ async function main() {
       if (user.ckStatus) {
         await $.wait(user.getRandomTime());
         // 查看签到记录
-        const {count, prize} = await user.getSignRecord()
+        const {count, prize} = (await user.getSignRecord()) || {};
         await $.wait(user.getRandomTime());
         if(prize) {
           // 盲盒抽奖
