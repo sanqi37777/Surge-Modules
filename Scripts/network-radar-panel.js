@@ -35,20 +35,22 @@ function finish(force) {
   lines.push("↓ " + fmtBytes(out.trafficIn) + "   ↑ " + fmtBytes(out.trafficOut) +
     (out.active !== null ? "   活跃 " + out.active : ""));
   if (out.exit) lines.push("出口 " + out.exit);
-  var g = [];
-  GROUPS.forEach(function (name) {
-    if (out.groups[name]) g.push(name.replace("信息", "").replace("视频", "").replace("服务", "") + "→" + out.groups[name]);
+  var short = { "节点选择": "节点", "智能助理": "AI组", "Muse": "Muse", "电报信息": "电报", "油管视频": "YouTube", "Spotify": "Spotify", "谷歌服务": "谷歌" };
+  var g1 = [], g2 = [];
+  GROUPS.forEach(function (name, i) {
+    if (out.groups[name]) (i < 3 ? g1 : g2).push(short[name] + "→" + out.groups[name]);
   });
-  if (g.length) lines.push(g.join("  "));
+  if (g1.length) lines.push(g1.join("  "));
+  if (g2.length) lines.push(g2.join("  "));
   var ai = [], media = [];
   SERVICES.forEach(function (s, i) {
-    var mark = out.svc[s[0]] ? "●" : "○";
-    (i < 4 ? ai : media).push(s[0] + mark);
+    var mark = out.svc[s[0]] === 2 ? "●" : (out.svc[s[0]] === 1 ? "◐" : "○");
+    (i < 4 ? ai : media).push(mark + s[0]);
   });
-  lines.push("─ ─ ─ ─ ─ ─ ─ ─");
+  lines.push("━━━━━━━━━━━━━━");
   lines.push("AI " + ai.join("  "));
   lines.push("常用 " + media.join("  "));
-  var okCount = SERVICES.filter(function (s) { return out.svc[s[0]]; }).length;
+  var okCount = SERVICES.filter(function (s) { return out.svc[s[0]] === 2; }).length;
   $done({
     title: "网络诊断雷达 " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + " · " + okCount + "/" + SERVICES.length,
     content: lines.join("\n"),
@@ -90,7 +92,7 @@ $httpClient.get({ url: "https://api.ipquery.io/?format=json", timeout: 8, policy
 SERVICES.forEach(function (s) {
   var t0 = Date.now();
   $httpClient.get({ url: s[1], timeout: 8 }, function (err, resp) {
-    out.svc[s[0]] = !err && resp && resp.status < 500;
+    out.svc[s[0]] = err ? 1 : (resp && resp.status < 500 ? 2 : 0);
     finish();
   });
 });
