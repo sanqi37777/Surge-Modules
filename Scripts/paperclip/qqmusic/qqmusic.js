@@ -88,7 +88,11 @@ $.merge = typeof $argument === "string" ? /(^|&)merge=true(&|$)/.test($argument)
     };
 }
 
-const SCRIPT_VERSION = "2026-12-11.r2"; // 改一次 +1,确认拉到最新版
+// 补签入口:请求 http://1.1.1.1/checkin/qqmusic 时现跑一次签到,跑完把本脚本的签到状态作为响应返回
+const CHECKIN_RUN = typeof $request !== "undefined" && /^http:\/\/1\.1\.1\.1\/checkin\//.test($request.url);
+if (CHECKIN_RUN) { const end = $.done.bind($); $.done = () => end({ response: { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" }, body: $.getdata("qqmusic_status") || "{}" } }); }
+
+const SCRIPT_VERSION = "2026-12-11.r3"; // 改一次 +1,确认拉到最新版
 $.log(`[INFO] 脚本版本 ${SCRIPT_VERSION}`);
 
 const CK_KEY = "qqmusic_data"; // { uin, authst, refresh_key, login_type, coin_act_id, coin_scene_id, ts }
@@ -290,7 +294,7 @@ function saveStatus(s, msg) {
         try { old = JSON.parse($.getdata("qqmusic_status") || "null"); } catch (e) {}
         if (old && old.s === "ok" && !/^今日已/.test(old.msg) && day(old.t) === day(Date.now())) keep = old;
     }
-    checkinReport("qqmusic_status", keep ? keepReward(keep, { s, msg }) : { s, msg }, { name: "QQ音乐", author: "MaYIHEI", open: "https://apps.apple.com/app/id414603431" });
+    checkinReport("qqmusic_status", keep ? keepReward(keep, { s, msg }) : { s, msg }, { name: "QQ音乐", author: "MaYIHEI", run: "http://1.1.1.1/checkin/qqmusic", open: "https://apps.apple.com/app/id414603431" });
 }
 
 async function checkCoinSignIn(snap, uin) {
@@ -1663,7 +1667,7 @@ async function sendMsg(message) {
 
 // ============ 入口 ============
 
-if (typeof $request !== "undefined") {
+if (typeof $request !== "undefined" && !CHECKIN_RUN) {
     getCookie();
     $.done();
 } else if (JSON.parse($.getdata("qqmusic_clear") || "false")) {

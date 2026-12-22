@@ -96,7 +96,7 @@ function runCapture() {
         var lastTs = parseInt($persistentStore.read(NOTIFY_KEY) || "0", 10) || 0;
         if (Date.now() - lastTs > NOTIFY_INTERVAL_MS) {
           $persistentStore.write(String(Date.now()), NOTIFY_KEY);
-          notify("获取登录态成功 ✅", "蜂鸟众包登录态已保存，09:00 自动签到将使用最新登录态。");
+          notify("获取登录态成功 ✅", "蜂鸟众包登录态已保存，定时签到将使用最新登录态。");
         }
       }
     }
@@ -198,7 +198,7 @@ function runCheckin() {
   console.log("[蜂鸟签到] 版本 " + SCRIPT_VERSION + "，主跑");
   var raw = $persistentStore.read(STORE_KEY);
   if (!raw) {
-    notify("还没有登录态", "先在 Surge 开着时正常打开一次蜂鸟众包 App，明天 09:00 会自动重试。");
+    notify("还没有登录态", "先在 Surge 开着时正常打开一次蜂鸟众包 App，下次定时签到会自动重试。");
     return $done();
   }
   var saved;
@@ -268,7 +268,7 @@ function runBackupCheck() {
       return $done();
     }
     if (detail.error) {
-      notify("补签查询出错", String(detail.error) + "。明早 09:00 会自动再试。");
+      notify("补签查询出错", String(detail.error) + "。下次定时签到会自动再试。");
       return $done();
     }
     postXtop("clock", headers, body).then(function (clock) {

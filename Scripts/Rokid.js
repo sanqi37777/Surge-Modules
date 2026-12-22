@@ -25,6 +25,11 @@ const Rokid = getRokidAccounts();
 let token = '';
 let notice = '';
 
+// 通知/日志脱敏：中间四位打码，登录请求仍用原始手机号
+function maskPhone(p) {
+    return String(p || '').replace(/(\d{3})\d{4}(\d{4})/, '$1****$2');
+}
+
 !(async () => {
     await main();
 })().catch((e) => { $.log(e) }).finally(() => { $.done({}); });
@@ -36,13 +41,13 @@ async function main() {
     for (const item of arr) {
         const phone = item.split("&")[0];
         const password = item.split("&")[1];
-        console.log(`用户：${phone}开始任务`);
+        console.log(`用户：${maskPhone(phone)}开始任务`);
 
         // 账号/密码按 x-www-form-urlencoded 编码，避免密码里含 & + = 时把登录请求体截断
         let login = await loginPost('/oauth/token.do', `username=${encodeURIComponent(phone)}&password=${encodeURIComponent(password)}&grant_type=foo&scope=Rokid AR`);
         if (!login || !login.access_token) {
             // 登录失败时不再继续（原来会拿 undefined 当 token 跑完整个流程并抛 TypeError，连带后面的账号一起中断）
-            console.log(`用户：${phone}登录失败：${(login && (login.msg || login.message)) || '网络错误或返回异常'}`);
+            console.log(`用户：${maskPhone(phone)}登录失败：${(login && (login.msg || login.message)) || '网络错误或返回异常'}`);
             console.log("————————————");
             continue;
         }
@@ -95,7 +100,7 @@ async function main() {
         console.log("积分查询");
         let info = await commonGet('/person/user/info');
         console.log(`拥有积分: ${info.data.creditValue}\n`);
-        notice += `用户：${phone} 拥有积分: ${info.data.creditValue}\n`;
+        notice += `用户：${maskPhone(phone)} 拥有积分: ${info.data.creditValue}\n`;
     }
 
     if (notice) {

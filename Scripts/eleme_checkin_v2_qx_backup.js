@@ -220,7 +220,7 @@ function runCheckin() {
   console.log("[蜂鸟签到] 版本 " + SCRIPT_VERSION + "，主跑");
   var raw = $persistentStore.read(STORE_KEY);
   if (!raw) {
-    notify("还没有登录态", "先在 Surge 开着时正常打开一次蜂鸟众包 App，明天 06:10 会自动重试。");
+    notify("还没有登录态", "先在 QX 开着时正常打开一次蜂鸟众包 App，明天 06:10 会自动重试。");
     return $done();
   }
   var saved;

@@ -58,12 +58,15 @@ function attempt(idx, cred) {
       var res = null;
       try { res = JSON.parse(data || ""); } catch (e) {}
       if (!res) {
-        if (hasNext) {
-          console.log("[ar-sign] " + url + " 响应不可解析, 回退备用域名");
+        // 只有主域名真正不可用(网络错误或服务端 5xx/408/429)才把账密投递到备用域名;
+        // HTTP 200 但响应非 JSON(如被劫持/拦成页面)不再重发账密, 直接报失败。
+        var st = response && response.status;
+        if (hasNext && (st >= 500 || st === 408 || st === 429)) {
+          console.log("[ar-sign] " + url + " 响应不可用 (HTTP " + st + "), 回退备用域名");
           attempt(idx + 1, cred);
           return;
         }
-        fail("登录响应无法解析 (HTTP " + (response && response.status) + "), 可能被站点拦截, 稍后再试。");
+        fail("登录响应无法解析 (HTTP " + st + "), 可能被站点拦截, 稍后再试。");
         return;
       }
       if (!res.success) {
